@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Library</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-brand">
+      <span class="header-icon">📚</span>
+      <h1>My Library</h1>
+    </div>
+    <div class="header-stats" id="header-stats">
+      <div class="stat-chip"><span id="stat-total">0</span><span class="stat-label">Total</span></div>
+      <div class="stat-chip read"><span id="stat-read">0</span><span class="stat-label">Read</span></div>
+      <div class="stat-chip reading"><span id="stat-reading">0</span><span class="stat-label">Reading</span></div>
+      <div class="stat-chip unread"><span id="stat-unread">0</span><span class="stat-label">Unread</span></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost" id="export-btn" title="Export to CSV">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSV
+      </button>
+      <button class="btn btn-primary" id="add-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Book
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="search" placeholder="Search title or author…" autocomplete="off">
+      <button class="search-clear hidden" id="search-clear">×</button>
+    </div>
+    <select id="filter-genre"><option value="">All Genres</option></select>
+    <select id="filter-status">
+      <option value="">All Status</option>
+      <option value="unread">Unread</option>
+      <option value="reading">Reading</option>
+      <option value="read">Read</option>
+    </select>
+    <select id="filter-rating">
+      <option value="">All Ratings</option>
+      <option value="5">★★★★★ only</option>
+      <option value="4">★★★★+ up</option>
+      <option value="3">★★★+ up</option>
+      <option value="2">★★+ up</option>
+      <option value="0">Unrated</option>
+    </select>
+    <select id="sort-by">
+      <option value="dateAdded">Recently Added</option>
+      <option value="title">Title A–Z</option>
+      <option value="author">Author A–Z</option>
+      <option value="rating">Highest Rated</option>
+      <option value="status">Status</option>
+    </select>
+    <span id="results-count" class="results-count"></span>
+  </div>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div id="book-grid" class="book-grid"></div>
+    <div id="empty-library" class="empty-state hidden">
+      <div class="empty-icon">📖</div>
+      <h2>Your library is empty</h2>
+      <p>Add your first book to get started.</p>
+      <button class="btn btn-primary" id="empty-add-btn">+ Add Book</button>
+    </div>
+    <div id="no-results" class="empty-state hidden">
+      <div class="empty-icon">🔍</div>
+      <h2>No books found</h2>
+      <p>Try adjusting your search or filters.</p>
+    </div>
+  </main>
+
+  <!-- Add/Edit Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Add Book</h2>
+        <button class="modal-close" id="modal-close" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- ISBN Lookup -->
+        <div class="isbn-section">
+          <label class="form-label">ISBN Lookup</label>
+          <div class="isbn-row">
+            <input type="text" id="isbn-input" placeholder="Enter ISBN-10 or ISBN-13…" maxlength="17" autocomplete="off">
+            <button class="btn btn-accent" id="isbn-lookup-btn">
+              <span id="isbn-btn-text">Look Up</span>
+              <span id="isbn-spinner" class="spinner hidden"></span>
+            </button>
+          </div>
+          <div id="isbn-message" class="isbn-message hidden"></div>
+        </div>
+
+        <div class="modal-divider"><span>or fill in manually</span></div>
+
+        <form id="book-form" novalidate>
+          <input type="hidden" id="form-id">
+          <input type="hidden" id="form-isbn">
+
+          <div class="form-row-2">
+            <div class="form-group form-group-cover">
+              <div id="cover-preview" class="cover-preview">
+                <span id="cover-placeholder-text">No Cover</span>
+                <img id="cover-img" class="hidden" alt="Book cover">
+              </div>
+            </div>
+            <div class="form-col">
+              <div class="form-group">
+                <label class="form-label" for="form-title">Title <span class="required">*</span></label>
+                <input type="text" id="form-title" placeholder="Book title" required autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="form-author">Author <span class="required">*</span></label>
+                <input type="text" id="form-author" placeholder="Author name" required autocomplete="off">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="form-genre">Genre</label>
+              <input type="text" id="form-genre" list="genre-datalist" placeholder="Fiction, Sci-Fi…" autocomplete="off">
+              <datalist id="genre-datalist">
+                <option value="Fiction">
+                <option value="Non-Fiction">
+                <option value="Science Fiction">
+                <option value="Fantasy">
+                <option value="Mystery">
+                <option value="Thriller">
+                <option value="Romance">
+                <option value="Biography">
+                <option value="History">
+                <option value="Self-Help">
+                <option value="Science">
+                <option value="Technology">
+                <option value="Philosophy">
+                <option value="Poetry">
+                <option value="Horror">
+                <option value="Classic">
+                <option value="Graphic Novel">
+                <option value="Children's">
+                <option value="Young Adult">
+                <option value="Business">
+              </datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="form-status">Status</label>
+              <select id="form-status">
+                <option value="unread">Unread</option>
+                <option value="reading">Currently Reading</option>
+                <option value="read">Read</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Rating</label>
+            <div class="star-picker" id="form-rating-picker" data-rating="0">
+              <span class="star-pick" data-val="1">★</span>
+              <span class="star-pick" data-val="2">★</span>
+              <span class="star-pick" data-val="3">★</span>
+              <span class="star-pick" data-val="4">★</span>
+              <span class="star-pick" data-val="5">★</span>
+              <button type="button" class="clear-rating hidden" id="clear-rating-btn">Clear</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="form-cover">Cover URL</label>
+            <input type="text" id="form-cover" placeholder="Auto-filled from ISBN or paste image URL">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="form-notes">Notes</label>
+            <textarea id="form-notes" rows="2" placeholder="Personal notes, quotes…"></textarea>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="cancel-btn">Cancel</button>
+        <button class="btn btn-primary" id="save-btn">Save Book</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="alert"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
